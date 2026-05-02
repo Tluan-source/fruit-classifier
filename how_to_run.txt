@@ -1,0 +1,7 @@
+[Run in terminal]
+Window:
+	.\.venv\Scripts\activate    
+	python main.py
+MacOS:
+	source .venv/bin/activate
+	python main.py

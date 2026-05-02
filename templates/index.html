@@ -1,0 +1,123 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+     <head>
+          <meta charset="UTF-8" />
+          <title>Fruit Classification</title>
+
+          <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+          <meta http-equiv="Pragma" content="no-cache" />
+          <meta http-equiv="Expires" content="0" />
+
+          <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+     </head>
+
+     <body>
+          <form method="POST" enctype="multipart/form-data">
+               <div class="header-section">
+                    <div class="header-left">
+                         <h2>Demo Phân loại Trái cây</h2>
+                         <div class="controls">
+                              <label>Chọn model:</label>
+                              <select name="model">
+                                   <option value="svm" {% if model == 'SVM' %}selected{% endif %}>SVM</option>
+                                   <option value="knn" {% if model == 'KNN' %}selected{% endif %}>KNN</option>
+                                   <option value="rf" {% if model == 'RF' %}selected{% endif %}>Random Forest</option>
+                                   <option value="softmax" {% if model == 'SOFTMAX' %}selected{% endif %}>Softmax</option>
+                                   <option value="ensemble" {% if model == 'ENSEMBLE' %}selected{% endif %}>Ensemble</option>
+                              </select>
+
+                              <button type="submit">Dự đoán</button>
+                              <button type="button" class="btn-reset" onclick="resetForm()">Đặt lại</button>
+                         </div>
+                    </div>
+                    <div class="header-right">
+                         <img src="{{ url_for('static', filename='img/luan_bhx.png') }}" alt="Logo" class="header-logo" />
+                    </div>
+               </div>
+
+               <div class="container">
+                    <!-- IMAGE -->
+                    <div class="image-area">
+                         <h3>Hình đã Upload</h3>
+                         <div class="drop-area" id="drop-area" {% if image %}class="has-image"{% endif %}>
+                              <span id="drop-text" {% if image %}style="display: none;"{% endif %}>
+                                   Kéo thả ảnh vào đây<br />
+                                   hoặc Ctrl + V
+                              </span>
+                              <img id="preview" {% if image %}src="{{ image }}" style="display: block;"{% endif %} />
+                         </div>
+
+                         {% if result %}
+                         <div class="result-box">
+                              <b>Kết quả:</b>
+                              <div class="final-result">{{ result }}</div>
+                         </div>
+                         {% endif %}
+                    </div>
+
+                    <!-- CHART -->
+                    <div class="chart-area">
+                         {% if ensemble_details %}
+                         <!-- ENSEMBLE: Hiển thị grouped bar chart -->
+                         <h3>So sánh dự đoán của từng Model</h3>
+
+                         <div class="comparison-chart">
+                              {% set model_colors = {'RF': '#1E90FF', 'KNN': '#32CD32', 'SVM': '#DC143C', 'SOFTMAX': '#BA8E23'} %}
+                              {% for model_name in ['RF', 'KNN', 'SVM', 'SOFTMAX'] %}
+                              <div class="model-column">
+                                   <div class="model-bars-container">
+                                        {% for pred in ensemble_details[model_name].top3 %}
+                                        <div class="bar-wrapper">
+                                             <div class="prediction-bar" style="height: {{ pred.probability * 2.5 }}px; background-color: {{ model_colors[model_name] }}">
+                                                  <span class="prob-label">{{ pred.probability }}%</span>
+                                             </div>
+                                             <div class="class-label">{{ pred.class }}</div>
+                                        </div>
+                                        {% endfor %}
+                                   </div>
+                                   <div class="model-name" style="background-color: {{ model_colors[model_name] }}">
+                                        {{ model_name }} (×{{ ensemble_details[model_name].weight }})
+                                   </div>
+                              </div>
+                              {% endfor %}
+                         </div>
+
+                         <!-- Hiển thị kết quả final ensemble ở dưới -->
+                         <h3 style="margin-top: 40px;">Kết quả Final Ensemble</h3>
+                         <div class="bar-chart">
+                              {% for label, prob in probabilities.items() %}
+                              {% if loop.index <= 5 %}
+                              <div class="bar-item">
+                                   <div class="bar green" style="height: {{ prob * 2.5 }}px">
+                                        <span>{{ prob }}%</span>
+                                   </div>
+                                   <div class="bar-label">{{ label }}</div>
+                              </div>
+                              {% endif %}
+                              {% endfor %}
+                         </div>
+
+                         {% elif result and probabilities %}
+                         <!-- Single model: Hiển thị bar chart thông thường -->
+                         <h3>Xác suất dự đoán</h3>
+
+                         <div class="bar-chart">
+                              {% for label, prob in probabilities.items() %}
+                              <div class="bar-item">
+                                   <div class="bar green" style="height: {{ prob * 2.5 }}px">
+                                        <span>{{ prob }}%</span>
+                                   </div>
+                                   <div class="bar-label">{{ label }}</div>
+                              </div>
+                              {% endfor %}
+                         </div>
+                         {% endif %}
+                    </div>
+               </div>
+
+               <input type="file" name="image" id="file-input" accept="image/*" hidden required />
+          </form>
+
+          <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+     </body>
+</html>
